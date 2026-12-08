@@ -14,10 +14,8 @@ import org.jooq.Table;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SQLDataType;
 
-import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executor;
 
 public final class DataHandler {
@@ -27,35 +25,24 @@ public final class DataHandler {
     private static final Field<Boolean> vanished = DSL.field("vanished", boolean.class);
     private static final Executor ASYNC_EXECUTOR = AsyncUtils::submit;
 
-    public static CompletionStage<Void> setup() {
-        ArrayList<CompletableFuture<Integer>> futures = new ArrayList<>();
+    public static void setup() {
+        try {
+            DatabaseConnector.getInstance().context().createTableIfNotExists(users)
+                    .column(id, SQLDataType.INTEGER.identity(true))
+                    .column(uuid, SQLDataType.UUID)
+                    .column(vanished, SQLDataType.BOOLEAN)
+                    .primaryKey(id)
+                    .execute();
 
-        CompletionStage<Integer> teams = DatabaseConnector.getInstance().context().createTableIfNotExists(users)
-                .column(id, SQLDataType.INTEGER.identity(true))
-                .column(uuid, SQLDataType.UUID)
-                .column(vanished, SQLDataType.BOOLEAN)
-                .primaryKey(id)
-                .executeAsync()
-                .exceptionallyAsync(throwable -> {
-                    LogUtils.error("An unexpected error occurred while running users table creation query!", throwable);
-                    return 0;
-                });
-
-        futures.add(teams.toCompletableFuture());
-
-        if (Config.database.type == DatabaseType.SQLITE) {
-            CompletableFuture<Integer> pragma = new CompletableFuture<>();
-            AsyncUtils.submit(() -> {
+            if (Config.database.type == DatabaseType.SQLITE) {
                 DatabaseConnector.getInstance().context().fetch("PRAGMA journal_mode=WAL;");
                 DatabaseConnector.getInstance().context().execute("PRAGMA synchronous = off;");
                 DatabaseConnector.getInstance().context().execute("PRAGMA page_size = 32768;");
                 DatabaseConnector.getInstance().context().fetch("PRAGMA mmap_size = 30000000000;");
-                pragma.complete(1);
-            });
-            futures.add(pragma);
+            }
+        } catch (Throwable throwable) {
+            LogUtils.error("An unexpected error occurred while setting up the users table!", throwable);
         }
-
-        return CompletableFuture.allOf(futures.toArray(new CompletableFuture[0]));
     }
 
     public static CompletableFuture<com.artillexstudios.axvanish.api.users.User> loadUser(UUID uuid, LoadContext context) {

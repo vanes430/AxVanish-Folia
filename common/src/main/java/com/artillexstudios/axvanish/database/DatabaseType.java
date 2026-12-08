@@ -6,7 +6,7 @@ import com.zaxxer.hikari.HikariConfig;
 import org.jooq.SQLDialect;
 
 public enum DatabaseType {
-    H2(SQLDialect.H2) {
+    H2 {
         @Override
         public HikariConfig getConfig() {
             HikariConfig hikariConfig = new HikariConfig();
@@ -17,7 +17,7 @@ public enum DatabaseType {
             return hikariConfig;
         }
     },
-    SQLITE(SQLDialect.SQLITE) {
+    SQLITE {
         @Override
         public HikariConfig getConfig() {
             HikariConfig hikariConfig = new HikariConfig();
@@ -28,7 +28,7 @@ public enum DatabaseType {
             return hikariConfig;
         }
     },
-    MySQL(SQLDialect.MYSQL) {
+    MySQL {
         @Override
         public HikariConfig getConfig() {
             HikariConfig hikariConfig = new HikariConfig();
@@ -48,11 +48,6 @@ public enum DatabaseType {
     };
 
     public static final DatabaseType[] entries = DatabaseType.values();
-    private final SQLDialect dialect;
-
-    DatabaseType(SQLDialect dialect) {
-        this.dialect = dialect;
-    }
 
     public static DatabaseType parse(String name) {
         for (DatabaseType entry : entries) {
@@ -64,8 +59,16 @@ public enum DatabaseType {
         return DatabaseType.H2;
     }
 
+    // Resolved lazily on purpose: this enum is initialized from Config while
+    // the plugin is being constructed, before AxAPI has downloaded the
+    // runtime libraries (jOOQ among them). Referencing SQLDialect only from
+    // this method keeps enum initialization free of jOOQ class loading.
     public SQLDialect getType() {
-        return this.dialect;
+        return switch (this) {
+            case H2 -> SQLDialect.H2;
+            case SQLITE -> SQLDialect.SQLITE;
+            case MySQL -> SQLDialect.MYSQL;
+        };
     }
 
     public abstract HikariConfig getConfig();

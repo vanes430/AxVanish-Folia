@@ -84,8 +84,12 @@ public final class PlayerListener implements Listener {
                     .build()
             );
 
-            AxVanishAPI.instance().online().stream().filter(other -> other.canSee(user) && other.onlinePlayer().hasPermission("axvanish.notify")).forEach(other ->
-                  MessageUtils.sendMessage(other.onlinePlayer(), Language.prefix, Language.unvanishNoPermission, Placeholder.unparsed("player", player.getName())));
+            AxVanishAPI.instance().online().stream().filter(other -> other.onlinePlayer() != null && other.canSee(user) && other.onlinePlayer().hasPermission("axvanish.notify")).forEach(other -> {
+                Player onlinePlayer = other.onlinePlayer();
+                if (onlinePlayer != null) {
+                    MessageUtils.sendMessage(onlinePlayer, Language.prefix, Language.unvanishNoPermission, Placeholder.unparsed("player", player.getName()));
+                }
+            });
             return;
         }
 

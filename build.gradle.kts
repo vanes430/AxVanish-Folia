@@ -15,6 +15,8 @@ allprojects {
         maven("https://repo.artillex-studios.com/releases/")
         maven("https://repo.codemc.org/repository/maven-public/")
         maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://maven.canvasmc.io/releases")
+        maven("https://libraries.minecraft.net/") // com.mojang transitives of canvas-api (brigadier)
         maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
         maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
     }
@@ -32,20 +34,26 @@ subprojects {
         plugin("com.gradleup.shadow")
     }
 
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(25)
+        }
+    }
+
     dependencies {
-        implementation("com.artillexstudios.axapi:axapi:1.4.830:all")
+        implementation("com.artillexstudios.axapi:axapi:2.2.4:all")
         compileOnly("com.github.ben-manes.caffeine:caffeine:3.2.3")
-        compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-        compileOnly("org.incendo:cloud-paper:2.0.0-beta.14")
+        compileOnly("io.canvasmc.canvas:canvas-api:26.1.2.build.+")
+        implementation("org.incendo:cloud-paper:2.0.1")
         compileOnly("net.kyori:adventure-platform-bukkit:4.4.1")
         compileOnly("org.apache.commons:commons-lang3:3.20.0")
         compileOnly("commons-io:commons-io:2.21.0")
         compileOnly("it.unimi.dsi:fastutil:8.5.18")
         compileOnly("me.clip:placeholderapi:2.11.7")
-        compileOnly("com.h2database:h2:2.4.240")
-        compileOnly("com.zaxxer:HikariCP:7.0.2")
+        implementation("com.h2database:h2:2.4.240")
+        implementation("com.zaxxer:HikariCP:7.0.2")
         compileOnly("org.slf4j:slf4j-api:2.0.17")
-        compileOnly("org.jooq:jooq:3.20.10")
+        implementation("org.jooq:jooq:3.20.10")
         compileOnly("jakarta.xml.bind:jakarta.xml.bind-api:4.0.4")
     }
 }
@@ -53,6 +61,11 @@ subprojects {
 tasks {
     build {
         dependsOn(shadowJar)
+    }
+
+    // Only the shadow (fat) jar is the deployable artifact.
+    jar {
+        enabled = false
     }
 
     shadowJar {

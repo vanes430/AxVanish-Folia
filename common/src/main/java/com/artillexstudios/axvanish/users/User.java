@@ -64,15 +64,9 @@ public final class User implements com.artillexstudios.axvanish.api.users.User {
         boolean prev = this.vanished;
         UserPreVanishStateChangeEvent event = new UserPreVanishStateChangeEvent(this, this.vanished, vanished, context);
         if (event.call() || context.getSource(ForceVanishSource.class) != null) {
-            if (vanished) {
-                this.vanished = true;
-            }
+            this.vanished = vanished;
 
             new UserVanishStateChangeEvent(this, prev, vanished, context).call();
-            if (!vanished) {
-                this.vanished = false;
-            }
-
             this.stateManager.updateViewers(this.vanished);
             if (this.vanished != prev) {
                 DataHandler.save(this);
